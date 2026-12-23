@@ -1,0 +1,36 @@
+# Dependabot — version updates for the pnpm workspace and pinned GitHub Actions.
+# Cooldown delays adoption of freshly published releases (supply-chain blast-radius
+# limiter): a new version must "age" before Dependabot proposes it.
+version: 2
+
+updates:
+  # --- npm / pnpm workspace -------------------------------------------------
+  - package-ecosystem: npm
+    directory: /
+    schedule:
+      interval: weekly
+    cooldown:
+      default-days: 7
+    open-pull-requests-limit: 10
+    commit-message:
+      prefix: "chore(deps)"
+    # Bundle low-risk updates into one PR; majors stay separate for review.
+    groups:
+      minor-and-patch:
+        patterns:
+          - "*"
+        update-types:
+          - "minor"
+          - "patch"
+
+  # --- GitHub Actions (SHA-pinned) ------------------------------------------
+  # Dependabot resolves the version comment (e.g. `# v7.0.1`) and proposes a new
+  # commit SHA + updated comment together, keeping pins current.
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+    cooldown:
+      default-days: 7
+    commit-message:
+      prefix: "chore(deps)"
