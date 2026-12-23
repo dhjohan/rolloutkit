@@ -1,0 +1,89 @@
+# AGENTS.md
+
+Canonical guide for AI coding agents and humans working in `rolloutkit`.
+This is the **single source of truth**. Tool-specific configs (`.cursor/`, `.claude/`,
+etc.) must reference this file, never duplicate it. Keep it under 150 lines.
+**Never put secrets, private URLs, or security workarounds here — this file is public.**
+
+## Current state
+
+The repo is in a **hardening / governance phase**. The pnpm workspace, TypeScript
+toolchain, Biome, Vitest, and the Next.js app are scaffolded in **Step 1**. The
+commands below are the contract CI enforces from that point on; until then only the
+`git` and `gitleaks` commands are live.
+
+## Commands
+
+Run from the repo root with **pnpm** (`corepack enable`; the version is pinned via the
+`packageManager` field). Node 22 — see `.nvmrc`. Never switch major versions.
+
+| Purpose | Command |
+| --- | --- | --- |
+| Install (CI-strict) | `pnpm install --frozen-lockfile` |
+| Format check | `pnpm biome ci .` |
+| Lint | `pnpm biome lint .` |
+| Typecheck (strict) | `pnpm -r typecheck` |
+| Unit + integration tests | `pnpm -r test` |
+| Build | `pnpm -r build` |
+| Dependency audit | `pnpm audit --audit-level=high` |
+| Secret scan (local) | `gitleaks detect --source . --config .gitleaks.toml` |
+
+CI uses `--frozen-lockfile`. **Never hand-edit `pnpm-lock.yaml`.**
+
+## Architecture & boundaries
+
+Target layout (Step 1+): `packages/evaluator`, `packages/sdk`, `apps/web`.
+
+- **`packages/evaluator` is pure and isomorphic.** Zero Node/DOM deps — no `fs`, `net`,
+  `process`, or browser globals. It must behave identically in Node, the browser, and
+  edge runtimes. If a change needs I/O, it does not belong here.
+- **`packages/sdk` has zero runtime dependencies.** Enforced in CI; a transitive dep is
+  a build failure.
+- **Dependency direction:** `apps/web` and `packages/sdk` may depend on
+  `packages/evaluator`. `packages/evaluator` depends on nothing. No circular imports.
+- **Drizzle migrations are frozen once applied.** Never hand-edit a committed/applied
+  migration; generate a new one instead.
+- **Never hand-edit generated output:** `node_modules/`, `dist/`, `.next/`, `coverage/`.
+
+## Hard prohibitions
+
+- **Don't** use `@ts-ignore`, `@ts-expect-error` (without a stated reason),
+  `biome-ignore`, or `eslint-disable` to silence errors. **Instead:** fix the root
+  cause, or add a narrow, justified ignore with a reason. **Because:** silent
+  suppression hides real bugs and rots the codebase.
+- **Don't** swallow exceptions (empty `catch {}`). **Instead:** handle, log with
+  context, or rethrow. **Because:** swallowed errors make outages invisible.
+- **Don't** weaken, skip, or delete tests or CI checks to go green. **Instead:** fix
+  the root cause. **Because:** green-but-broken CI is worse than red.
+- **Don't** commit secrets, tokens, `.env`, or local machine paths. **Instead:** use
+  `.env.example` placeholders. **Because:** this repo is public and history is permanent.
+- **Don't** add a dependency without verifying it exists on the official registry, has a
+  legitimate maintainer history, and a license compatible with MIT. **Because:**
+  supply-chain risk.
+
+## Git & PR rules
+
+- Never commit directly to `main`. One focused branch per logical task:
+  `feat/…`, `fix/…`, `chore/…`, `sec/…`, `ci/…`, `docs/…`.
+- One coherent change per commit, using **Conventional Commits**:
+  `feat:`, `fix:`, `chore:`, `ci:`, `docs:`, `sec:`, `test:`, `refactor:`.
+- Inspect before staging: run `git status` and `git diff` first. Never blindly
+  `git add -A` when untracked scratch/log/config files exist.
+- Never use `--no-verify`, never force-push a shared branch, never amend/rebase
+  already-pushed commits.
+- Open a PR per branch, fill in the template, and wait for green CI + review.
+
+## Definition of Done
+
+A PR is **done** only if, from a clean checkout, all of the following pass with no
+skips and no suppressions — and you report the actual observed output:
+
+1. `pnpm install --frozen-lockfile`
+2. `pnpm biome ci .` and `pnpm biome lint .`
+3. `pnpm -r typecheck`
+4. `pnpm -r test`
+5. `pnpm -r build`
+6. `pnpm audit --audit-level=high` — no high/critical findings
+7. `gitleaks detect` — no leaks
+
+If a check fails, fix the root cause. Never weaken the check.
