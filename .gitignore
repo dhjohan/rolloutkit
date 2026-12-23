@@ -1,0 +1,67 @@
+# ---- Dependencies ----
+node_modules/
+.pnpm-store/
+pnpm-debug.log*
+
+# ---- Build output ----
+dist/
+build/
+out/
+.next/
+.turbo/
+*.tsbuildinfo
+
+# ---- Test & coverage ----
+coverage/
+.nyc_output/
+playwright-report/
+test-results/
+blob-report/
+
+# ---- Environment & secrets (never commit real values) ----
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.p12
+*.pfx
+
+# ---- Local agent / MCP configs (may embed tokens) ----
+.claude/settings.local.json
+.mcp.json
+.codex/
+.aider*
+.cursor/
+.windsurf/
+.opencode/
+
+# ---- IDE / editor ----
+.vscode/*
+!.vscode/extensions.json
+.idea/
+*.swp
+*.swo
+
+# ---- OS ----
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# ---- Logs ----
+logs/
+*.log
+
+# ---- Local databases & scratch ----
+*.local
+.cache/
+tmp/
+temp/
+*.sqlite
+*.db
+
+# ---- Deploy tooling local state ----
+.vercel/
+.netlify/
+.fly/
+.render/
