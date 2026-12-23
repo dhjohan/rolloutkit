@@ -1,0 +1,21 @@
+# Gitleaks configuration for rolloutkit.
+#
+# We extend the built-in gitleaks ruleset (do NOT replace it) and add a narrow,
+# documented allowlist for files that are intentionally sanitized. Keep this
+# allowlist minimal — every entry is an exception that must be justified.
+
+title = "rolloutkit secret scanning"
+
+[extend]
+# Inherit all default gitleaks rules so new secret types are caught automatically.
+useDefault = true
+
+[allowlist]
+description = "Intentionally sanitized files. Placeholders only — never real secrets."
+
+# The MIT license text and the sanitized environment template are not sources
+# of real credentials. .env.example holds obvious placeholders by design.
+paths = [
+  '''(^|/)LICENSE$''',
+  '''(^|/)\.env\.example$''',
+]

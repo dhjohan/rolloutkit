@@ -1,0 +1,20 @@
+# Pre-commit hooks — opt-in LOCAL guardrails for fast feedback.
+#
+# Install once per clone:
+#   pip install pre-commit && pre-commit install
+# Then every `git commit` runs these hooks automatically.
+#
+# NOTE: the authoritative, non-bypassable secret enforcement is CI
+# (.github/workflows/secret-scan.yml) plus GitHub push protection on the remote.
+# This hook only gives you faster local feedback BEFORE a commit is created; it
+# is opt-in and must never be the only line of defense.
+#
+# The default `gitleaks` hook builds gitleaks through Go (needs `go` on PATH).
+# If you'd rather not install Go, change the hook id to one of:
+#   - gitleaks-docker  (uses Docker)
+#   - gitleaks-system  (uses a gitleaks already on your PATH)
+repos:
+  - repo: https://github.com/gitleaks/gitleaks
+    rev: v8.30.1 # keep in sync with the version pinned in secret-scan.yml
+    hooks:
+      - id: gitleaks
