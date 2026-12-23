@@ -1,0 +1,8 @@
+# CODEOWNERS — default ownership for every path.
+# Each line: <pattern> <owner>. When patterns overlap, GitHub uses the LAST match.
+# Solo-repo default: the maintainer owns everything.
+#
+# Add team or per-directory ownership here as the project grows, e.g.:
+#   /packages/evaluator/  @dhjohan
+#   /apps/web/            @dhjohan
+* @dhjohan
