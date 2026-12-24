@@ -1,0 +1,7 @@
+# Normalize line endings to LF in the repository AND the working tree.
+#
+# Why: on Windows, core.autocrlf=true checks files out as CRLF. Biome's
+# formatter (`biome ci`) expects LF and flags CRLF files, which would break the
+# local build after a fresh checkout even though the repo itself stores LF.
+# Forcing eol=lf keeps every platform — and CI — consistent.
+* text=auto eol=lf
