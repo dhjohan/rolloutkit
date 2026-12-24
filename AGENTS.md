@@ -7,21 +7,24 @@ etc.) must reference this file, never duplicate it. Keep it under 150 lines.
 
 ## Current state
 
-The repo is in a **hardening / governance phase**. The pnpm workspace, TypeScript
-toolchain, Biome, Vitest, and the Next.js app are scaffolded in **Step 1**. The
-commands below are the contract CI enforces from that point on; until then only the
-`git` and `gitleaks` commands are live.
+**Step 1 (toolchain bootstrap) is done:** the pnpm workspace, strict TypeScript,
+Biome, Vitest, and `packages/evaluator` are live, and CI enforces every command
+below. `packages/sdk` and `apps/web` land in later steps.
+
+pnpm is pinned via the `packageManager` field; CI installs it with `pnpm/action-setup`.
+The Corepack bundled with Node 22 cannot resolve pnpm 12's native bin — if
+`corepack pnpm` fails locally, run `npm install -g pnpm@12.30.1` instead.
 
 ## Commands
 
-Run from the repo root with **pnpm** (`corepack enable`; the version is pinned via the
+Run from the repo root with **pnpm** (pinned to `pnpm@12.30.1` via the
 `packageManager` field). Node 22 — see `.nvmrc`. Never switch major versions.
 
 | Purpose | Command |
-| --- | --- | --- |
+| --- | --- |
 | Install (CI-strict) | `pnpm install --frozen-lockfile` |
-| Format check | `pnpm biome ci .` |
-| Lint | `pnpm biome lint .` |
+| Format + lint check | `pnpm exec biome ci .` |
+| Lint only | `pnpm exec biome lint .` |
 | Typecheck (strict) | `pnpm -r typecheck` |
 | Unit + integration tests | `pnpm -r test` |
 | Build | `pnpm -r build` |
@@ -79,7 +82,7 @@ A PR is **done** only if, from a clean checkout, all of the following pass with 
 skips and no suppressions — and you report the actual observed output:
 
 1. `pnpm install --frozen-lockfile`
-2. `pnpm biome ci .` and `pnpm biome lint .`
+2. `pnpm exec biome ci .` (format + lint + assist)
 3. `pnpm -r typecheck`
 4. `pnpm -r test`
 5. `pnpm -r build`
