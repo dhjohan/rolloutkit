@@ -23,54 +23,32 @@ jobs:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
+      # Install pnpm through the pnpm project's official action. It reads the
+      # `packageManager` field from package.json, so the version is not duplicated
+      # here. Corepack is deliberately NOT used: the Corepack bundled with Node 22
+      # cannot resolve pnpm 12's native-bin entrypoint (bin/pnpm.mjs).
+      - name: Setup pnpm
+        uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+
       - name: Setup Node 22
         uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: 22
-          # `cache: pnpm` is enabled in Step 1 once pnpm-lock.yaml is committed.
-
-      - name: Enable Corepack (pnpm)
-        run: corepack enable
-
-      # TEMPORARY GUARD — REMOVE IN STEP 1.
-      # The pnpm/TypeScript toolchain does not exist until Step 1 (toolchain
-      # bootstrap). Until then the code-quality steps below have no subject to
-      # check, so they are skipped with a visible notice. This is NOT a weakened
-      # check: each step runs its real command the moment package.json lands.
-      - name: Detect toolchain
-        id: toolchain
-        run: |
-          if [ -f package.json ]; then
-            echo "present=true" >> "$GITHUB_OUTPUT"
-          else
-            echo "present=false" >> "$GITHUB_OUTPUT"
-            echo "::notice::No package.json yet — code-quality steps activate in Step 1."
-          fi
 
       - name: Install dependencies (frozen lockfile)
-        if: steps.toolchain.outputs.present == 'true'
         run: pnpm install --frozen-lockfile
 
-      - name: Format check (Biome)
-        if: steps.toolchain.outputs.present == 'true'
-        run: pnpm biome ci .
-
-      - name: Lint (Biome)
-        if: steps.toolchain.outputs.present == 'true'
-        run: pnpm biome lint .
+      - name: Biome (format + lint + assist)
+        run: pnpm exec biome ci .
 
       - name: Typecheck (strict tsc)
-        if: steps.toolchain.outputs.present == 'true'
         run: pnpm -r typecheck
 
       - name: Test (Vitest)
-        if: steps.toolchain.outputs.present == 'true'
         run: pnpm -r test
 
       - name: Build
-        if: steps.toolchain.outputs.present == 'true'
         run: pnpm -r build
 
       - name: Dependency vulnerability audit
-        if: steps.toolchain.outputs.present == 'true'
         run: pnpm audit --audit-level=high
