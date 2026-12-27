@@ -20,9 +20,9 @@ handoff-specific gotchas, so it never drifts into duplicating AGENTS.md.
 - `main` tip: `d6169a7` — *chore: enforce LF line endings via .gitattributes*.
 - **CI is green on `main`**: CI (lint/typecheck/test/build/audit) and Secret Scan
   (gitleaks) both passed on the latest push to `main` (2026-12-26).
-- Local checkout at time of writing: HEAD was on the merged `feat/step1-toolchain`
-  (tree identical to `origin/main`) and local `main` was 5 commits behind.
-  **Sync before starting work:** `git checkout main && git pull --ff-only`.
+- Local checkout synced on 2026-12-27: `main` fast-forwarded to `d6169a7`, and this
+  doc landed via the `docs/handoff` branch. **Always start from an up-to-date `main`:**
+  `git checkout main && git pull --ff-only`, then branch.
 
 ## What exists today
 
@@ -106,16 +106,18 @@ header comment of `src/hash.ts`.
 
 ## Verification log (2026-12-27, local, Windows)
 
-Ran from a clean working tree on the merged Step 1 branch (tree identical to
-`origin/main`):
+Re-ran on the `docs/handoff` branch (tree identical to `origin/main` plus this doc,
+which Biome ignores):
 
 | Check | Result |
 | --- | --- |
+| `pnpm install --frozen-lockfile` | exit 0 — lockfile up to date |
 | `pnpm exec biome ci .` | exit 0 — 14 files checked, no fixes |
 | `pnpm -r typecheck` | exit 0 |
 | `pnpm -r test` | exit 0 — 7/7 tests passed (Vitest 5.1.2) |
 | `pnpm -r build` | exit 0 |
+| `pnpm audit --audit-level=high` | exit 0 — "No known vulnerabilities found" |
 | CI + Secret Scan on `main` (GitHub) | success, 2026-12-26 |
 
-`pnpm audit` and `gitleaks detect` were not re-run locally at this writing; both
-are enforced in CI and green there.
+`gitleaks detect` is not installed on the local machine; it is enforced in CI
+(Secret Scan workflow, full history) and green there and on every PR.
