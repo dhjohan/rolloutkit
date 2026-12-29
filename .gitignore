@@ -60,6 +60,9 @@ temp/
 *.sqlite
 *.db
 
+# ---- Local-only working docs ----
+HANDOFF.md
+
 # ---- Deploy tooling local state ----
 .vercel/
 .netlify/
