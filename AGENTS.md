@@ -7,9 +7,10 @@ etc.) must reference this file, never duplicate it. Keep it under 150 lines.
 
 ## Current state
 
-**Step 1 (toolchain bootstrap) is done:** the pnpm workspace, strict TypeScript,
-Biome, Vitest, and `packages/evaluator` are live, and CI enforces every command
-below. `packages/sdk` and `apps/web` land in later steps.
+**Steps 1 and 2 are done:** the pnpm workspace, strict TypeScript, Biome, Vitest,
+the pure `packages/evaluator` engine, and the zero-external-dep `packages/sdk`
+are live, with CI enforcing every command below plus the runtime-dep check.
+`apps/web` (Step 3) lands next.
 
 pnpm is pinned via the `packageManager` field; CI installs it with `pnpm/action-setup`.
 The Corepack bundled with Node 22 cannot resolve pnpm 12's native bin — if
@@ -28,6 +29,7 @@ Run from the repo root with **pnpm** (pinned to `pnpm@12.30.1` via the
 | Typecheck (strict) | `pnpm -r typecheck` |
 | Unit + integration tests | `pnpm -r test` |
 | Build | `pnpm -r build` |
+| Check zero external runtime deps | `node scripts/check-sdk-deps.mjs` |
 | Dependency audit | `pnpm audit --audit-level=high` |
 | Secret scan (local) | `gitleaks detect --source . --config .gitleaks.toml` |
 
@@ -35,13 +37,14 @@ CI uses `--frozen-lockfile`. **Never hand-edit `pnpm-lock.yaml`.**
 
 ## Architecture & boundaries
 
-Target layout (Step 1+): `packages/evaluator`, `packages/sdk`, `apps/web`.
+Layout: `packages/evaluator`, `packages/sdk`, `apps/web` (Step 3, not yet scaffolded).
 
 - **`packages/evaluator` is pure and isomorphic.** Zero Node/DOM deps — no `fs`, `net`,
   `process`, or browser globals. It must behave identically in Node, the browser, and
   edge runtimes. If a change needs I/O, it does not belong here.
-- **`packages/sdk` has zero runtime dependencies.** Enforced in CI; a transitive dep is
-  a build failure.
+- **`packages/sdk` has zero *external* runtime dependencies.** It may depend only on
+  `@rolloutkit/evaluator` (`workspace:*`); `scripts/check-sdk-deps.mjs` enforces this
+  across the full transitive production graph in CI.
 - **Dependency direction:** `apps/web` and `packages/sdk` may depend on
   `packages/evaluator`. `packages/evaluator` depends on nothing. No circular imports.
 - **Drizzle migrations are frozen once applied.** Never hand-edit a committed/applied
@@ -86,7 +89,8 @@ skips and no suppressions — and you report the actual observed output:
 3. `pnpm -r typecheck`
 4. `pnpm -r test`
 5. `pnpm -r build`
-6. `pnpm audit --audit-level=high` — no high/critical findings
-7. `gitleaks detect` — no leaks
+6. `node scripts/check-sdk-deps.mjs` — zero external runtime deps
+7. `pnpm audit --audit-level=high` — no high/critical findings
+8. `gitleaks detect` — no leaks
 
 If a check fails, fix the root cause. Never weaken the check.
