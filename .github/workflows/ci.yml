@@ -38,17 +38,20 @@ jobs:
       - name: Install dependencies (frozen lockfile)
         run: pnpm install --frozen-lockfile
 
+      - name: Check zero external runtime deps (evaluator + sdk)
+        run: node scripts/check-sdk-deps.mjs
+
       - name: Biome (format + lint + assist)
         run: pnpm exec biome ci .
+
+      - name: Build
+        run: pnpm -r build
 
       - name: Typecheck (strict tsc)
         run: pnpm -r typecheck
 
       - name: Test (Vitest)
         run: pnpm -r test
-
-      - name: Build
-        run: pnpm -r build
 
       - name: Dependency vulnerability audit
         run: pnpm audit --audit-level=high
